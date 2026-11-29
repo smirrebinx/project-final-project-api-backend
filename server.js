@@ -70,6 +70,9 @@ const logError = (context, error) => {
   console.error(`${context}: ${error?.name ?? "Error"}: ${message}`);
 };
 
+// Validation errors without the submitted `value`, so passwords and other input aren't echoed back
+const validationErrors = (result) => result.array().map(({ value, ...error }) => error);
+
 const validatePhone = (phone) => /^[0-9]{10,15}$/.test(phone);
 
 const UserSchema = new mongoose.Schema({
@@ -203,9 +206,9 @@ app.post(PATHS.register,[
 ], async (req, res) => {
   const errors = validationResult(req);
   if (!errors.isEmpty()) {
-    return res.status(400).json({ success: false, errors: errors.array() });
+    return res.status(400).json({ success: false, errors: validationErrors(errors) });
   }
-  
+
   const { firstName, lastName, email, mobilePhone, password } = req.body;
   
   try {
@@ -269,7 +272,7 @@ app.post(PATHS.login, loginLimiter,[
   // Check for validation errors
   const errors = validationResult(req);
   if (!errors.isEmpty()) {
-    return res.status(400).json({ success: false, errors: errors.array() });
+    return res.status(400).json({ success: false, errors: validationErrors(errors) });
   }
   const { email, password } = req.body;
 
