@@ -61,6 +61,15 @@ app.get(PATHS.root, (_,res) => {
   res.send(listEndpoints(app.router));
 });
 
+// Log only the error type and message server-side; full error objects can contain user data
+const logError = (context, error) => {
+  // Duplicate key messages include the duplicated value (e.g. an email), so log only the field name
+  const message = error?.code === 11000
+    ? `duplicate key on ${Object.keys(error.keyPattern ?? {}).join(", ") || "unknown field"}`
+    : error?.message ?? error;
+  console.error(`${context}: ${error?.name ?? "Error"}: ${message}`);
+};
+
 const validatePhone = (phone) => /^[0-9]{10,15}$/.test(phone);
 
 const UserSchema = new mongoose.Schema({
@@ -221,12 +230,19 @@ app.post(PATHS.register,[
       }
     })
   } catch (e) {
-    // Bad request
+    // Bad request. Only schema validation messages are returned; every other failure (including a
+    // duplicate email or phone) gets the same generic message so it can't reveal which accounts exist
+    if (e.name === "ValidationError") {
+      return res.status(400).json({
+        success: false,
+        message: "Could not create user",
+        errors: Object.fromEntries(Object.entries(e.errors).map(([field, err]) => [field, err.message]))
+      });
+    }
+    logError("Register failed", e);
     res.status(400).json({
       success: false,
-      response: e,
-      message: 'Could not create user', 
-      errors: e.errors
+      message: "Could not create user"
     });
   }
 });
@@ -278,10 +294,10 @@ app.post(PATHS.login, loginLimiter,[
       });
     }
   } catch (e) {
+    logError("Login failed", e);
     res.status(500).json({
       success: false,
-      message: "An error occurred while attempting to login",
-      error: e
+      message: "An error occurred while attempting to login"
     });
   }
 });
@@ -302,9 +318,10 @@ const authenticateUser = async (req, res, next) => {
       })
     }
   } catch (e) {
+    logError("Authentication failed", e);
     res.status(500).json({
       success: false,
-      response: e
+      response: "Could not verify login"
     });
   }
 }
@@ -348,12 +365,10 @@ app.post(PATHS.bookTreatment, protectedRouteLimiter, authenticateUser, async (re
       booking,
     });
   } catch (error) {
-    console.log("Error:", error);
-
+    logError("Booking failed", error);
     res.status(500).json({
       success: false,
-      message: "Failed to book treatment",
-      error,
+      message: "Failed to book treatment"
     });
   }
 });
@@ -377,10 +392,10 @@ app.get(PATHS.bookedTreatment, protectedRouteLimiter, authenticateUser, async (r
       bookedTreatments: bookedTreatments,
     });
   } catch (error) {
+    logError("Fetching booked treatments failed", error);
     res.status(500).json({
       success: false,
-      message: "Failed to retrieve booked treatments",
-      error,
+      message: "Failed to retrieve booked treatments"
     });
   }
 });
@@ -394,9 +409,10 @@ app.get(PATHS.userInfo, protectedRouteLimiter, authenticateUser, async (req, res
     const userInfo = "This is your user information";
     res.status(200).json({ success: true, message: userInfo, user });
   } catch (e) {
+    logError("Fetching user info failed", e);
     res.status(500).json({
       success: false,
-      response: e,
+      message: "Failed to retrieve user information"
     });
   }
 });
