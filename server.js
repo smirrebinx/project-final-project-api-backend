@@ -17,6 +17,14 @@ mongoose.connect(mongoUrl);
 const port = process.env.PORT || 8080;
 const app = express();
 
+// Render runs the app behind a proxy; trust it so req.ip (and rate limiting) uses the client's IP
+app.set("trust proxy", 1);
+
+// TEMPORARY: verify the trust proxy hop count on Render, remove once req.ip matches your public IP
+app.get("/ip", (req, res) => {
+  res.json({ ip: req.ip, ips: req.ips });
+});
+
 // Define the allowed origins
 const allowedOrigins = [
 "https://michelle-wegler-technigo-finalproject.netlify.app",
