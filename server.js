@@ -18,11 +18,11 @@ const port = process.env.PORT || 8080;
 const app = express();
 
 // Render runs the app behind a proxy; trust it so req.ip (and rate limiting) uses the client's IP
-app.set("trust proxy", 1);
+app.set("trust proxy", 2);
 
 // TEMPORARY: verify the trust proxy hop count on Render, remove once req.ip matches your public IP
 app.get("/ip", (req, res) => {
-  res.json({ ip: req.ip, ips: req.ips });
+  res.json({ ip: req.ip, ips: req.ips, xForwardedFor: req.headers["x-forwarded-for"] || null });
 });
 
 // Define the allowed origins
