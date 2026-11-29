@@ -10,7 +10,6 @@ import rateLimit from "express-rate-limit";
 
 const mongoUrl = process.env.MONGO_URL || "mongodb://127.0.0.1:27017/final-project-api";
 mongoose.connect(mongoUrl);
-mongoose.Promise = Promise;
 
 // Defines the port the app will run on. Defaults to 8080, but can be overridden
 // when starting the server. Example command to overwrite PORT env variable value:
