@@ -55,7 +55,7 @@ const PATHS = {
 
 // Start defining your routes here
 app.get(PATHS.root, (_,res) => {
-  res.send(listEndpoints(app));
+  res.send(listEndpoints(app.router));
 });
 
 const validatePhone = (phone) => /^[0-9]{10,15}$/.test(phone);
