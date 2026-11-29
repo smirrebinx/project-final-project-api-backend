@@ -17,13 +17,9 @@ mongoose.connect(mongoUrl);
 const port = process.env.PORT || 8080;
 const app = express();
 
-// Render runs the app behind a proxy; trust it so req.ip (and rate limiting) uses the client's IP
-app.set("trust proxy", 2);
-
-// TEMPORARY: verify the trust proxy hop count on Render, remove once req.ip matches your public IP
-app.get("/ip", (req, res) => {
-  res.json({ ip: req.ip, ips: req.ips, xForwardedFor: req.headers["x-forwarded-for"] || null });
-});
+// Render puts 3 proxies (Cloudflare plus its own load balancers) in front of the app; trust exactly
+// those so req.ip (and rate limiting) is the client's IP and spoofed X-Forwarded-For values are ignored
+app.set("trust proxy", 3);
 
 // Define the allowed origins
 const allowedOrigins = [
