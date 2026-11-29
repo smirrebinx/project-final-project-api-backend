@@ -388,7 +388,9 @@ app.get(PATHS.bookedTreatment, protectedRouteLimiter, authenticateUser, async (r
 // Authenticate the user and return the user info page
 app.get(PATHS.userInfo, protectedRouteLimiter, authenticateUser, async (req, res) => {
   try {
-    const user = req.user;
+    // Only return safe fields; never send the password hash or access token back to the client
+    const { _id, firstName, lastName, email, mobilePhone, bookedTreatments } = req.user;
+    const user = { _id, firstName, lastName, email, mobilePhone, bookedTreatments };
     const userInfo = "This is your user information";
     res.status(200).json({ success: true, message: userInfo, user });
   } catch (e) {
